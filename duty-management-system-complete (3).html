@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<!-- 
+    🔴 חשוב! כדי שהדיווחים יגיעו ל-Google Sheets שלך:
+    1. עקוב אחרי המדריך בקובץ google-apps-script-guide.md
+    2. חפש בקוד את: YOUR_GOOGLE_APPS_SCRIPT_URL_HERE
+    3. החלף אותו ב-URL שקיבלת מ-Google Apps Script
+    4. שמור את הקובץ והעלה מחדש לאתר
+-->
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מערכת ניהול תורנויות בית הספר</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .main-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 15px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.2em;
+        }
+        
+        /* כפתורי ניווט */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .nav-tab {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .nav-tab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+        
+        .nav-tab.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        /* תוכן */
+        .content-section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .content-section.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* טופס דיווח */
+        .form-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        select, textarea, input[type="password"], input[type="text"], input[type="date"], input[type="time"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: Arial, sans-serif;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            background-color: #f9f9f9;
+        }
+        
+        select:focus, textarea:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            background-color: white;
+        }
+        
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .submit-btn.secondary {
+            background: #28a745;
+            box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+        }
+        
+        .submit-btn.danger {
+            background: #dc3545;
+            box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+        }
+        
+        /* הודעת הצלחה */
+        .success-message {
+            display: none;
+            background: #4caf50;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            animation: slideIn 0.5s ease;
+        }
+        
+        .error-message {
+            display: none;
+            background: #f44336;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* מידע */
+        .info-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .info-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        .stat {
+            text-align: center;
+            padding: 15px;
+        }
+        
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        /* טבלה */
+        .duty-table {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            overflow-x: auto;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: right;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .admin-lock {
+            margin-left: 5px;
+        }
+        
+        /* כפתורי פעולה בטבלה */
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .edit-btn {
+            background: #ffc107;
+            color: white;
+        }
+        
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        /* מודל */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .close {
+            color: #aaa;
+            float: left;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: black;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .nav-tab {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+            
+            .form-container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="header">
+            <h1>🎓 מערכת ניהול תורנויות</h1>
+            <p class="subtitle">בית הספר שלנו - מחויבות לסדר וארגון</p>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showSection('report')">📝 דיווח תורנות</button>
+            <button class="nav-tab" onclick="showSection('myDuties')">👤 התורנויות שלי היום</button>
+            <button class="nav-tab" onclick="showSection('schedule')">📅 לוח תורנויות</button>
+            <button class="nav-tab" onclick="showSection('info')">ℹ️ מידע כללי</button>
+            <button class="nav-tab" onclick="showAdminSection()"><span class="admin-lock">🔒</span>לוח בקרה למנהל</button>
+        </div>
+
+        <!-- דיווח תורנות -->
+        <section id="report" class="content-section active">
+            <div class="form-container">
+                <h2 style="text-align: center; margin-bottom: 30px; color: #333;">📋 דיווח על ביצוע תורנות</h2>
+                
+                <div id="successMessage" class="success-message">
+                    ✅ הדיווח נשלח בהצלחה! תודה על המחויבות שלך
+                </div>
+                
+                <form id="dutyForm">
+                    <div class="form-group">
+                        <label for="teacherName">שם המורה:</label>
+                        <select id="teacherName" required>
+                            <option value="">בחר מורה...</option>
+                            <option value="אטון עדן">אטון עדן</option>
+                            <option value="אלגלי הדס">אלגלי הדס</option>
+                            <option value="אליאס לוגסי שירה">אליאס לוגסי שירה</option>
+                            <option value="אמסלם רויטל">אמסלם רויטל</option>
+                            <option value="בונן חן">בונן חן</option>
+                            <option value="בן דוד יובל">בן דוד יובל</option>
+                            <option value="בן הלל ירונה">בן הלל ירונה</option>
+                            <option value="בן מיכאל מיכאל">בן מיכאל מיכאל</option>
+                            <option value="ברוכים שלי">ברוכים שלי</option>
+                            <option value="ברק גילי">ברק גילי</option>
+                            <option value="דבס אביבה">דבס אביבה</option>
+                            <option value="דיין יובל">דיין יובל</option>
+                            <option value="הלוי קרן">הלוי קרן</option>
+                            <option value="הררי אלמלן מריאלה">הררי אלמלן מריאלה</option>
+                            <option value="חוש רואן">חוש רואן</option>
+                            <option value="חמוי ג'ינה">חמוי ג'ינה</option>
+                            <option value="חסין עינת">חסין עינת</option>
+                            <option value="טליאס ז'אן לורן">טליאס ז'אן לורן</option>
+                            <option value="יאקרן אלכסנדרה">יאקרן אלכסנדרה</option>
+                            <option value="יעקובי איריס">יעקובי איריס</option>
+                            <option value="כהן כליפה ג'ני חיה">כהן כליפה ג'ני חיה</option>
+                            <option value="מזרחי אתי">מזרחי אתי</option>
+                            <option value="מנדלוביץ גלית">מנדלוביץ גלית</option>
+                            <option value="מנשה אלישבע">מנשה אלישבע</option>
+                            <option value="נגביקר ליעז">נגביקר ליעז</option>
+                            <option value="סבג דניאלה">סבג דניאלה</option>
+                            <option value="פכטר מילי">פכטר מילי</option>
+                            <option value="פנסו חיננית">פנסו חיננית</option>
+                            <option value="קריטמלר מדלן">קריטמלר מדלן</option>
+                            <option value="שילה מיכל">שילה מיכל</option>
+                            <option value="שלי שרונה">שלי שרונה</option>
+                            <option value="שרון שרית">שרון שרית</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dutyType">סוג התורנות:</label>
+                        <select id="dutyType" required>
+                            <option value="">בחר סוג תורנות...</option>
+                            <option value="תורנות בוקר">תורנות בוקר (07:40-08:00)</option>
+                            <option value="הפסקה גדולה">הפסקה גדולה (09:50-10:15)</option>
+                            <option value="הפסקה קטנה">הפסקה קטנה (11:50-12:05)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dutyLocation">מיקום התורנות:</label>
+                        <select id="dutyLocation" required>
+                            <option value="">בחר מיקום...</option>
+                            <optgroup label="מיקומי תורנות בוקר">
+                                <option value="חטיבה צעירה גן + א'">חטיבה צעירה גן + א'</option>
+                                <option value="חטיבה צעירה ב'">חטיבה צעירה ב'</option>
+                                <option value="קומה א' בניין מרכזי">קומה א' בניין מרכזי</option>
+                                <option value="קומה ב' בניין מרכזי">קומה ב' בניין מרכזי</option>
+                            </optgroup>
+                            <optgroup label="מיקומי הפסקות">
+                                <option value="חט״צ א׳">חט״צ א׳</option>
+                                <option value="חט״צ ב׳">חט״צ ב׳</option>
+                                <option value="קומה א׳">קומה א׳</option>
+                                <option value="קומה ב׳">קומה ב׳</option>
+                                <option value="חצר מערבית">חצר מערבית</option>
+                                <option value="חצר מקורה מזרח">חצר מקורה מזרח</option>
+                                <option value="חצר מקורה מערב">חצר מקורה מערב</option>
+                                <option value="מגרש כדורסל">מגרש כדורסל</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="notes">הערות:</label>
+                        <textarea id="notes" placeholder="הוסף הערות אם יש צורך..."></textarea>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn">שלח דיווח</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- התורנויות שלי היום -->
+        <section id="myDuties" class="content-section">
+            <div class="form-container">
+                <h2 style="text-align: center; margin-bottom: 30px; color: #333;">👤 התורנויות שלי היום</h2>
+                
+                <div class="form-group">
+                    <label for="checkTeacherName">בחרי את שמך:</label>
+                    <select id="checkTeacherName" onchange="checkMyDuties()">
+                        <option value="">בחר מורה...</option>
+                        <option value="אטון עדן">אטון עדן</option>
+                        <option value="אלגלי הדס">אלגלי הדס</option>
+                        <option value="אליאס לוגסי שירה">אליאס לוגסי שירה</option>
+                        <option value="אמסלם רויטל">אמסלם רויטל</option>
+                        <option value="בונן חן">בונן חן</option>
+                        <option value="בן דוד יובל">בן דוד יובל</option>
+                        <option value="בן הלל ירונה">בן הלל ירונה</option>
+                        <option value="בן מיכאל מיכאל">בן מיכאל מיכאל</option>
+                        <option value="ברוכים שלי">ברוכים שלי</option>
+                        <option value="ברק גילי">ברק גילי</option>
+                        <option value="דבס אביבה">דבס אביבה</option>
+                        <option value="דיין יובל">דיין יובל</option>
+                        <option value="הלוי קרן">הלוי קרן</option>
+                        <option value="הררי אלמלן מריאלה">הררי אלמלן מריאלה</option>
+                        <option value="חוש רואן">חוש רואן</option>
+                        <option value="חמוי ג'ינה">חמוי ג'ינה</option>
+                        <option value="חסין עינת">חסין עינת</option>
+                        <option value="טליאס ז'אן לורן">טליאס ז'אן לורן</option>
+                        <option value="יאקרן אלכסנדרה">יאקרן אלכסנדרה</option>
+                        <option value="יעקובי איריס">יעקובי איריס</option>
+                        <option value="כהן כליפה ג'ני חיה">כהן כליפה ג'ני חיה</option>
+                        <option value="מזרחי אתי">מזרחי אתי</option>
+                        <option value="מנדלוביץ גלית">מנדלוביץ גלית</option>
+                        <option value="מנשה אלישבע">מנשה אלישבע</option>
+                        <option value="נגביקר ליעז">נגביקר ליעז</option>
+                        <option value="סבג דניאלה">סבג דניאלה</option>
+                        <option value="פכטר מילי">פכטר מילי</option>
+                        <option value="פנסו חיננית">פנסו חיננית</option>
+                        <option value="קריטמלר מדלן">קריטמלר מדלן</option>
+                        <option value="שילה מיכל">שילה מיכל</option>
+                        <option value="שלי שרונה">שלי שרונה</option>
+                        <option value="שרון שרית">שרון שרית</option>
+                    </select>
+                </div>
+                
+                <div id="myDutiesResult" style="margin-top: 30px;">
+                    <!-- כאן יוצגו התורנויות -->
+                </div>
+            </div>
+        </section>
+
+        <!-- לוח תורנויות -->
+        <section id="schedule" class="content-section">
+            <div class="duty-table" style="margin-bottom: 30px;">
+                <h2 style="text-align: center; margin-bottom: 30px; color: #333;">🌅 תורנות בוקר (07:40-08:00)</h2>
+                
+                <table style="font-size: 14px;">
+                    <thead>
+                        <tr style="background: #ffeaa7;">
+                            <th>יום</th>
+                            <th>חטיבה צעירה גן + א'</th>
+                            <th>חטיבה צעירה ב'</th>
+                            <th>קומה א' בניין מרכזי</th>
+                            <th>קומה ב' בניין מרכזי</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>ראשון</strong></td>
+                            <td>כהן כליפה ג'ני חיה</td>
+                            <td>שרון שרית</td>
+                            <td>סבג דניאלה</td>
+                            <td>שלי שרונה</td>
+                        </tr>
+                        <tr style="background: #f0f0f0;">
+                            <td><strong>שני</strong></td>
+                            <td>דיין יובל</td>
+                            <td>בן דוד יובל</td>
+                            <td>טליאס ז'אן לורן</td>
+                            <td>יאקרן אלכסנדרה</td>
+                        </tr>
+                        <tr>
+                            <td><strong>שלישי</strong></td>
+                            <td>מזרחי אתי</td>
+                            <td>סבג דניאלה</td>
+                            <td>פנסו חיננית</td>
+                            <td>טליאס ז'אן לורן</td>
+                        </tr>
+                        <tr style="background: #f0f0f0;">
+                            <td><strong>רביעי</strong></td>
+                            <td>מזרחי אתי</td>
+                            <td>מנשה אלישבע</td>
+                            <td>שלי שרונה</td>
+                            <td>יאקרן אלכסנדרה</td>
+                        </tr>
+                        <tr>
+                            <td><strong>חמישי</strong></td>
+                            <td>יאקרן אלכסנדרה</td>
+                            <td>בן דוד יובל</td>
+                            <td>מזרחי אתי</td>
+                            <td>טליאס ז'אן לורן</td>
+                        </tr>
+                        <tr style="background: #f0f0f0;">
+                            <td><strong>שישי</strong></td>
+                            <td>שילה מיכל</td>
+                            <td>ברק גילי</td>
+                            <td>שלי שרונה</td>
+                            <td>סבג דניאלה</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="duty-table">
+                <h2 style="text-align: center; margin-bottom: 30px; color: #333;">📅 לוח תורנויות הפסקות</h2>
+                
+                <div style="margin-bottom: 20px; text-align: center;">
+                    <button class="submit-btn" style="width: auto; background: #ff9800; margin: 0 5px;" onclick="showSummerSchedule()">☀️ תורנויות קיץ</button>
+                    <button class="submit-btn" style="width: auto; background: #2196F3; margin: 0 5px;" onclick="showWinterSchedule()">❄️ תורנויות חורף</button>
+                </div>
+                
+                <!-- טבלת קיץ -->
+                <div id="summerSchedule" style="display: block;">
+                    <h3 style="text-align: center; color: #ff9800; margin: 20px 0;">☀️ לוח תורנויות - ימי קיץ</h3>
+                    <table style="font-size: 14px;">
+                        <thead>
+                            <tr>
+                                <th>יום</th>
+                                <th>הפסקה</th>
+                                <th>חטיבה צעירה ב' חצר</th>
+                                <th>חצר מקורה מזרח + שביל מזרחי</th>
+                                <th>חצר מקורה מערב + שביל מערבי</th>
+                                <th>מגרש כדורסל</th>
+                                <th>קומת כניסה בניין מרכזי</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="background: #f0f0f0;">
+                                <td rowspan="2"><strong>ראשון</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>פנסו חיננית</td>
+                                <td>אלגלי הדס</td>
+                                <td>ברק גילי</td>
+                                <td>אליאס לוגסי שירה</td>
+                                <td>חוש רואן</td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td>ה. קטנה</td>
+                                <td>מנשה אלישבע</td>
+                                <td>-</td>
+                                <td>אלגלי הדס</td>
+                                <td>נגביקר ליעז</td>
+                                <td>הלוי קרן</td>
+                            </tr>
+                            <tr>
+                                <td rowspan="2"><strong>שני</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>בן הלל ירונה</td>
+                                <td>שרון שרית</td>
+                                <td>אטון עדן</td>
+                                <td>כהן כליפה ג'ני חיה</td>
+                                <td>חוש רואן</td>
+                            </tr>
+                            <tr>
+                                <td>ה. קטנה</td>
+                                <td>קריטמלר מדלן</td>
+                                <td>-</td>
+                                <td>בן דוד יובל</td>
+                                <td>דיין יובל</td>
+                                <td>בונן חן</td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td rowspan="2"><strong>שלישי</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>דיין יובל</td>
+                                <td>כהן כליפה ג'ני חיה</td>
+                                <td>אליאס לוגסי שירה</td>
+                                <td>מנשה אלישבע</td>
+                                <td>-</td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td>ה. קטנה</td>
+                                <td>קריטמלר מדלן</td>
+                                <td>-</td>
+                                <td>פנסו חיננית</td>
+                                <td>סבג דניאלה</td>
+                                <td>-</td>
+                            </tr>
+                            <tr>
+                                <td rowspan="2"><strong>רביעי</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>חסין עינת</td>
+                                <td>שילה מיכל</td>
+                                <td>ברוכים שלי</td>
+                                <td>נגביקר ליעז</td>
+                                <td>-</td>
+                            </tr>
+                            <tr>
+                                <td>ה. קטנה</td>
+                                <td>ברק גילי</td>
+                                <td>-</td>
+                                <td>כהן כליפה ג'ני חיה</td>
+                                <td>נגביקר ליעז</td>
+                                <td>-</td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td rowspan="2"><strong>חמישי</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>קריטמלר מדלן</td>
+                                <td>אטון עדן</td>
+                                <td>חסין עינת</td>
+                                <td>פכטר מילי</td>
+                                <td>הלוי קרן</td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td>ה. קטנה</td>
+                                <td>שרון שרית</td>
+                                <td>-</td>
+                                <td>שילה מיכל</td>
+                                <td>אלגלי הדס</td>
+                                <td>בונן חן</td>
+                            </tr>
+                            <tr>
+                                <td><strong>שישי</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>בן הלל ירונה</td>
+                                <td>כהן כליפה ג'ני חיה</td>
+                                <td>פכטר מילי</td>
+                                <td>ברוכים שלי</td>
+                                <td>בונן חן</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- טבלת חורף -->
+                <div id="winterSchedule" style="display: none;">
+                    <h3 style="text-align: center; color: #2196F3; margin: 20px 0;">❄️ לוח תורנויות - ימי חורף</h3>
+                    <table style="font-size: 14px;">
+                        <thead>
+                            <tr>
+                                <th>יום</th>
+                                <th>הפסקה</th>
+                                <th>חט"צ ב' קומה א'</th>
+                                <th>חט"צ גן-א'</th>
+                                <th>בניין מרכזי קומה ב'</th>
+                                <th>בניין מרכזי קומה ב'</th>
+                                <th>בניין מרכזי קומה א'</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="background: #f0f0f0;">
+                                <td rowspan="2"><strong>ראשון</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>פנסו חיננית</td>
+                                <td>אלגלי הדס</td>
+                                <td>ברק גילי</td>
+                                <td>אליאס לוגסי שירה</td>
+                                <td>חוש רואן</td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td>ה. קטנה</td>
+                                <td>מנשה אלישבע</td>
+                                <td>-</td>
+                                <td>אלגלי הדס</td>
+                                <td>נגביקר ליעז</td>
+                                <td>הלוי קרן</td>
+                            </tr>
+                            <tr>
+                                <td rowspan="2"><strong>שני</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>בן הלל ירונה</td>
+                                <td>שרון שרית</td>
+                                <td>אטון עדן</td>
+                                <td>כהן כליפה ג'ני חיה</td>
+                                <td>חוש רואן</td>
+                            </tr>
+                            <tr>
+                                <td>ה. קטנה</td>
+                                <td>קריטמלר מדלן</td>
+                                <td>-</td>
+                                <td>בן דוד יובל</td>
+                                <td>דיין יובל</td>
+                                <td>בונן חן</td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td rowspan="2"><strong>שלישי</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>דיין יובל</td>
+                                <td>כהן כליפה ג'ני חיה</td>
+                                <td>אליאס לוגסי שירה</td>
+                                <td>מנשה אלישבע</td>
+                                <td>-</td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td>ה. קטנה</td>
+                                <td>קריטמלר מדלן</td>
+                                <td>-</td>
+                                <td>פנסו חיננית</td>
+                                <td>סבג דניאלה</td>
+                                <td>-</td>
+                            </tr>
+                            <tr>
+                                <td rowspan="2"><strong>רביעי</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>חסין עינת</td>
+                                <td>שילה מיכל</td>
+                                <td>ברוכים שלי</td>
+                                <td>נגביקר ליעז</td>
+                                <td>-</td>
+                            </tr>
+                            <tr>
+                                <td>ה. קטנה</td>
+                                <td>ברק גילי</td>
+                                <td>-</td>
+                                <td>כהן כליפה ג'ני חיה</td>
+                                <td>נגביקר ליעז</td>
+                                <td>-</td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td rowspan="2"><strong>חמישי</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>קריטמלר מדלן</td>
+                                <td>אטון עדן</td>
+                                <td>חסין עינת</td>
+                                <td>פכטר מילי</td>
+                                <td>הלוי קרן</td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td>ה. קטנה</td>
+                                <td>שרון שרית</td>
+                                <td>-</td>
+                                <td>שילה מיכל</td>
+                                <td>אלגלי הדס</td>
+                                <td>בונן חן</td>
+                            </tr>
+                            <tr>
+                                <td><strong>שישי</strong></td>
+                                <td>ה. גדולה</td>
+                                <td>בן הלל ירונה</td>
+                                <td>כהן כליפה ג'ני חיה</td>
+                                <td>פכטר מילי</td>
+                                <td>ברוכים שלי</td>
+                                <td>בונן חן</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div style="margin-top: 20px; padding: 15px; background: #e3f2fd; border-radius: 10px;">
+                    <p style="margin: 0;"><strong>הערות:</strong></p>
+                    <ul style="list-style: none; padding: 0; margin: 10px 0 0 0;">
+                        <li>• בימי שישי אין הפסקה קטנה</li>
+                        <li>• טבלת תורנויות הבוקר (07:40-08:00) מופיעה בחלק העליון של העמוד</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- מידע כללי -->
+        <section id="info" class="content-section">
+            <div class="info-section">
+                <h3>📊 סטטיסטיקות תורנויות</h3>
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-number">52</div>
+                        <div class="stat-label">תורנויות בשבוע</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number">4</div>
+                        <div class="stat-label">סוגי תורנויות</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number">12</div>
+                        <div class="stat-label">מיקומי תורנות</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number">17</div>
+                        <div class="stat-label">תורנויות ביום</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3>📍 מיקומי תורנות</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 20px;">
+                    <div style="background: #f0f0f0; padding: 10px; border-radius: 8px; text-align: center;">חט״צ א׳</div>
+                    <div style="background: #f0f0f0; padding: 10px; border-radius: 8px; text-align: center;">חט״צ ב׳</div>
+                    <div style="background: #f0f0f0; padding: 10px; border-radius: 8px; text-align: center;">קומה א׳</div>
+                    <div style="background: #f0f0f0; padding: 10px; border-radius: 8px; text-align: center;">קומה ב׳</div>
+                    <div style="background: #f0f0f0; padding: 10px; border-radius: 8px; text-align: center;">חצר מערבית</div>
+                    <div style="background: #f0f0f0; padding: 10px; border-radius: 8px; text-align: center;">חצר מקורה מזרח</div>
+                    <div style="background: #f0f0f0; padding: 10px; border-radius: 8px; text-align: center;">חצר מקורה מערב</div>
+                    <div style="background: #f0f0f0; padding: 10px; border-radius: 8px; text-align: center;">מגרש כדורסל</div>
+                    <div style="background: #fff3cd; padding: 10px; border-radius: 8px; text-align: center;">חט"צ גן + א'</div>
+                    <div style="background: #fff3cd; padding: 10px; border-radius: 8px; text-align: center;">חט"צ ב' (בוקר)</div>
+                    <div style="background: #fff3cd; padding: 10px; border-radius: 8px; text-align: center;">קומה א' בניין מרכזי</div>
+                    <div style="background: #fff3cd; padding: 10px; border-radius: 8px; text-align: center;">קומה ב' בניין מרכזי</div>
+                </div>
+            </div>
+            
+            <div class="info-section">
+                <h3>⏰ זמני תורנויות</h3>
+                <ul style="list-style: none; padding: 0;">
+                    <li style="padding: 10px 0; border-bottom: 1px solid #eee;">🌅 <strong>תורנות בוקר:</strong> 07:40 - 08:00</li>
+                    <li style="padding: 10px 0; border-bottom: 1px solid #eee;">🍽️ <strong>הפסקה גדולה:</strong> 09:50 - 10:15</li>
+                    <li style="padding: 10px 0;">☕ <strong>הפסקה קטנה:</strong> 11:50 - 12:05 (לא בימי שישי)</li>
+                </ul>
+            </div>
+            
+            <div class="info-section">
+                <h3>🌅 תורנויות בוקר - מיקומים</h3>
+                <p style="margin-bottom: 15px;">בכל בוקר (07:40-08:00) יש תורנות ב-4 מיקומים:</p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div style="background: #fff3cd; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #ffeaa7;">
+                        <strong>חטיבה צעירה גן + א'</strong>
+                    </div>
+                    <div style="background: #fff3cd; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #ffeaa7;">
+                        <strong>חטיבה צעירה ב'</strong>
+                    </div>
+                    <div style="background: #fff3cd; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #ffeaa7;">
+                        <strong>קומה א' בניין מרכזי</strong>
+                    </div>
+                    <div style="background: #fff3cd; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #ffeaa7;">
+                        <strong>קומה ב' בניין מרכזי</strong>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="info-section">
+                <h3>🏀 חלוקת מגרשים - תשפ"ו</h3>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 20px;">
+                    <!-- מגרש כדורסל/כדורגל -->
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; border: 2px solid #dee2e6;">
+                        <h4 style="color: #495057; margin-bottom: 15px; text-align: center;">⚽ מגרש כדורסל / כדורגל</h4>
+                        <table style="width: 100%; font-size: 14px;">
+                            <thead>
+                                <tr style="background: #e9ecef;">
+                                    <th style="padding: 8px; text-align: center;">יום</th>
+                                    <th style="padding: 8px; text-align: center;">שכבה</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td style="padding: 8px; text-align: center;"><strong>ראשון</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #667eea;">ה'</td></tr>
+                                <tr style="background: #f8f9fa;"><td style="padding: 8px; text-align: center;"><strong>שני</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #667eea;">ו'</td></tr>
+                                <tr><td style="padding: 8px; text-align: center;"><strong>שלישי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #667eea;">ב'</td></tr>
+                                <tr style="background: #f8f9fa;"><td style="padding: 8px; text-align: center;"><strong>רביעי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #667eea;">ד'</td></tr>
+                                <tr><td style="padding: 8px; text-align: center;"><strong>חמישי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #667eea;">ג'</td></tr>
+                                <tr style="background: #f8f9fa;"><td style="padding: 8px; text-align: center;"><strong>שישי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #667eea;">ו'</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- מגרש מחניים -->
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; border: 2px solid #dee2e6;">
+                        <h4 style="color: #495057; margin-bottom: 15px; text-align: center;">🏐 מגרש מחניים</h4>
+                        <table style="width: 100%; font-size: 14px;">
+                            <thead>
+                                <tr style="background: #e9ecef;">
+                                    <th style="padding: 8px; text-align: center;">יום</th>
+                                    <th style="padding: 8px; text-align: center;">שכבה</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td style="padding: 8px; text-align: center;"><strong>ראשון</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #764ba2;">ב'</td></tr>
+                                <tr style="background: #f8f9fa;"><td style="padding: 8px; text-align: center;"><strong>שני</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #764ba2;">ד'</td></tr>
+                                <tr><td style="padding: 8px; text-align: center;"><strong>שלישי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #764ba2;">ה'</td></tr>
+                                <tr style="background: #f8f9fa;"><td style="padding: 8px; text-align: center;"><strong>רביעי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #764ba2;">ג'</td></tr>
+                                <tr><td style="padding: 8px; text-align: center;"><strong>חמישי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #764ba2;">ו'</td></tr>
+                                <tr style="background: #f8f9fa;"><td style="padding: 8px; text-align: center;"><strong>שישי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #764ba2;">ד'</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- שביל מערבי -->
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; border: 2px solid #dee2e6;">
+                        <h4 style="color: #495057; margin-bottom: 15px; text-align: center;">🚶 שביל מערבי ליד החט"צ</h4>
+                        <table style="width: 100%; font-size: 14px;">
+                            <thead>
+                                <tr style="background: #e9ecef;">
+                                    <th style="padding: 8px; text-align: center;">יום</th>
+                                    <th style="padding: 8px; text-align: center;">שכבה</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td style="padding: 8px; text-align: center;"><strong>ראשון</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #28a745;">ה'</td></tr>
+                                <tr style="background: #f8f9fa;"><td style="padding: 8px; text-align: center;"><strong>שני</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #28a745;">ב'</td></tr>
+                                <tr><td style="padding: 8px; text-align: center;"><strong>שלישי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #28a745;">ה'</td></tr>
+                                <tr style="background: #f8f9fa;"><td style="padding: 8px; text-align: center;"><strong>רביעי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #28a745;">ו'</td></tr>
+                                <tr><td style="padding: 8px; text-align: center;"><strong>חמישי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #28a745;">ד'</td></tr>
+                                <tr style="background: #f8f9fa;"><td style="padding: 8px; text-align: center;"><strong>שישי</strong></td><td style="padding: 8px; text-align: center; font-size: 18px; color: #28a745;">ג'</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px; padding: 15px; background: #d4edda; border-radius: 10px; text-align: center;">
+                    <p style="margin: 0; color: #155724;"><strong>💡 טיפ:</strong> השכבות יכולות להשתמש במגרשים המיועדים להן בהפסקה הגדולה</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- כניסת מנהל -->
+        <section id="adminLogin" class="content-section">
+            <div class="form-container">
+                <h2 style="text-align: center; margin-bottom: 30px; color: #333;">🔒 כניסת מנהל</h2>
+                
+                <div id="errorMessage" class="error-message">
+                    סיסמה שגויה, נסה שוב
+                </div>
+                
+                <form id="adminLoginForm">
+                    <div class="form-group">
+                        <label for="adminPassword">סיסמה:</label>
+                        <input type="password" id="adminPassword" required placeholder="הכנס סיסמה">
+                    </div>
+                    
+                    <button type="submit" class="submit-btn">כניסה</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- לוח בקרה למנהל -->
+        <section id="adminDashboard" class="content-section">
+            <div class="info-section">
+                <h3>📊 לוח בקרה למנהל</h3>
+                
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-number" id="totalReports">0</div>
+                        <div class="stat-label">דיווחים היום</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number" id="morningReports">0</div>
+                        <div class="stat-label">תורנויות בוקר</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number" id="bigBreakReports">0</div>
+                        <div class="stat-label">הפסקה גדולה</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number" id="smallBreakReports">0</div>
+                        <div class="stat-label">הפסקה קטנה</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- כפתורי ניהול -->
+            <div style="text-align: center; margin-bottom: 20px;">
+                <button class="submit-btn secondary" style="width: auto; margin: 0 5px;" onclick="showAddDutyModal()">➕ הוסף תורנות</button>
+                <button class="submit-btn" style="width: auto; margin: 0 5px; background: #17a2b8;" onclick="showEditScheduleModal()">✏️ ערוך לוח תורנויות</button>
+                <button class="submit-btn" style="width: auto; margin: 0 5px; background: #6c757d;" onclick="exportReports()">📊 ייצוא דוח Excel</button>
+            </div>
+
+            <div class="duty-table">
+                <h4 style="margin-bottom: 20px;">דיווחים אחרונים</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>תאריך ושעה</th>
+                            <th>מורה</th>
+                            <th>סוג תורנות</th>
+                            <th>מיקום</th>
+                            <th>הערות</th>
+                            <th>פעולות</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportsTableBody">
+                        <!-- יתמלא דינמית -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="submit-btn danger" onclick="logoutAdmin()">יציאה</button>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <div style="text-align: center; color: white; margin-top: 40px; padding: 20px;">
+            <p>מערכת ניהול תורנויות © 2025</p>
+        </div>
+    </div>
+
+    <!-- מודל הוספת תורנות -->
+    <div id="addDutyModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('addDutyModal')">&times;</span>
+            <h3 style="text-align: center; margin-bottom: 20px;">הוסף תורנות חדשה</h3>
+            
+            <form id="addDutyForm">
+                <div class="form-group">
+                    <label for="addDay">יום:</label>
+                    <select id="addDay" required>
+                        <option value="">בחר יום...</option>
+                        <option value="ראשון">יום ראשון</option>
+                        <option value="שני">יום שני</option>
+                        <option value="שלישי">יום שלישי</option>
+                        <option value="רביעי">יום רביעי</option>
+                        <option value="חמישי">יום חמישי</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="addTime">שעה:</label>
+                    <select id="addTime" required>
+                        <option value="">בחר שעה...</option>
+                        <option value="07:40-08:00">07:40-08:00 (תורנות בוקר)</option>
+                        <option value="09:50-10:15">09:50-10:15 (הפסקה גדולה)</option>
+                        <option value="11:50-12:05">11:50-12:05 (הפסקה קטנה)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="addTeacher">מורה:</label>
+                    <select id="addTeacher" required>
+                        <option value="">בחר מורה...</option>
+                        <option value="אטון עדן">אטון עדן</option>
+                        <option value="אלגלי הדס">אלגלי הדס</option>
+                        <option value="אליאס לוגסי שירה">אליאס לוגסי שירה</option>
+                        <option value="אמסלם רויטל">אמסלם רויטל</option>
+                        <option value="בונן חן">בונן חן</option>
+                        <option value="בן דוד יובל">בן דוד יובל</option>
+                        <option value="בן הלל ירונה">בן הלל ירונה</option>
+                        <option value="בן מיכאל מיכאל">בן מיכאל מיכאל</option>
+                        <option value="ברוכים שלי">ברוכים שלי</option>
+                        <option value="ברק גילי">ברק גילי</option>
+                        <option value="דבס אביבה">דבס אביבה</option>
+                        <option value="דיין יובל">דיין יובל</option>
+                        <option value="הלוי קרן">הלוי קרן</option>
+                        <option value="הררי אלמלן מריאלה">הררי אלמלן מריאלה</option>
+                        <option value="חוש רואן">חוש רואן</option>
+                        <option value="חמוי ג'ינה">חמוי ג'ינה</option>
+                        <option value="חסין עינת">חסין עינת</option>
+                        <option value="טליאס ז'אן לורן">טליאס ז'אן לורן</option>
+                        <option value="יאקרן אלכסנדרה">יאקרן אלכסנדרה</option>
+                        <option value="יעקובי איריס">יעקובי איריס</option>
+                        <option value="כהן כליפה ג'ני חיה">כהן כליפה ג'ני חיה</option>
+                        <option value="מזרחי אתי">מזרחי אתי</option>
+                        <option value="מנדלוביץ גלית">מנדלוביץ גלית</option>
+                        <option value="מנשה אלישבע">מנשה אלישבע</option>
+                        <option value="נגביקר ליעז">נגביקר ליעז</option>
+                        <option value="סבג דניאלה">סבג דניאלה</option>
+                        <option value="פכטר מילי">פכטר מילי</option>
+                        <option value="פנסו חיננית">פנסו חיננית</option>
+                        <option value="קריטמלר מדלן">קריטמלר מדלן</option>
+                        <option value="שילה מיכל">שילה מיכל</option>
+                        <option value="שלי שרונה">שלי שרונה</option>
+                        <option value="שרון שרית">שרון שרית</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="addLocation">מיקום:</label>
+                    <select id="addLocation" required>
+                        <option value="">בחר מיקום...</option>
+                        <optgroup label="מיקומי תורנות בוקר">
+                            <option value="חטיבה צעירה גן + א'">חטיבה צעירה גן + א'</option>
+                            <option value="חטיבה צעירה ב'">חטיבה צעירה ב'</option>
+                            <option value="קומה א' בניין מרכזי">קומה א' בניין מרכזי</option>
+                            <option value="קומה ב' בניין מרכזי">קומה ב' בניין מרכזי</option>
+                        </optgroup>
+                        <optgroup label="מיקומי הפסקות">
+                            <option value="חט״צ א׳">חט״צ א׳</option>
+                            <option value="חט״צ ב׳">חט״צ ב׳</option>
+                            <option value="קומה א׳">קומה א׳</option>
+                            <option value="קומה ב׳">קומה ב׳</option>
+                            <option value="חצר מערבית">חצר מערבית</option>
+                            <option value="חצר מקורה מזרח">חצר מקורה מזרח</option>
+                            <option value="חצר מקורה מערב">חצר מקורה מערב</option>
+                            <option value="מגרש כדורסל">מגרש כדורסל</option>
+                        </optgroup>
+                    </select>
+                </div>
+                
+                <button type="submit" class="submit-btn">הוסף תורנות</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- מודל עריכת לוח תורנויות -->
+    <div id="editScheduleModal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <span class="close" onclick="closeModal('editScheduleModal')">&times;</span>
+            <h3 style="text-align: center; margin-bottom: 20px;">עריכת לוח תורנויות</h3>
+            
+            <div class="duty-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>יום</th>
+                            <th>שעה</th>
+                            <th>מורה</th>
+                            <th>מיקום</th>
+                            <th>פעולות</th>
+                        </tr>
+                    </thead>
+                    <tbody id="editScheduleTableBody">
+                        <!-- יתמלא דינמית -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // הגדרת סיסמת מנהל
+        const ADMIN_PASSWORD = 'michael2404';
+        let isAdminLoggedIn = false;
+
+        // החלפת מקטעים
+        function showSection(sectionId) {
+            // הסתר את כל המקטעים
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // הצג את המקטע הנבחר
+            document.getElementById(sectionId).classList.add('active');
+            
+            // עדכן כפתורי ניווט
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // טען נתונים אם צריך
+            if (sectionId === 'schedule') {
+                loadSchedule();
+            }
+        }
+
+        // כניסת מנהל
+        function showAdminSection() {
+            if (isAdminLoggedIn) {
+                showSection('adminDashboard');
+                loadAdminDashboard();
+            } else {
+                showSection('adminLogin');
+            }
+        }
+
+        // טופס כניסת מנהל
+        document.getElementById('adminLoginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const password = document.getElementById('adminPassword').value;
+            
+            if (password === ADMIN_PASSWORD) {
+                isAdminLoggedIn = true;
+                document.getElementById('errorMessage').style.display = 'none';
+                showSection('adminDashboard');
+                loadAdminDashboard();
+                
+                // עדכון כפתור הניווט
+                document.querySelectorAll('.nav-tab').forEach(tab => {
+                    if (tab.textContent.includes('לוח בקרה')) {
+                        tab.innerHTML = '📊 לוח בקרה למנהל';
+                        tab.classList.add('active');
+                    } else {
+                        tab.classList.remove('active');
+                    }
+                });
+            } else {
+                document.getElementById('errorMessage').style.display = 'block';
+                document.getElementById('adminPassword').value = '';
+            }
+        });
+
+        // יציאת מנהל
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            showSection('report');
+            document.getElementById('adminPassword').value = '';
+            
+            // עדכון כפתור הניווט
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                if (tab.textContent.includes('לוח בקרה')) {
+                    tab.innerHTML = '<span class="admin-lock">🔒</span>לוח בקרה למנהל';
+                }
+            });
+        }
+
+        // טעינת דאשבורד מנהל
+        function loadAdminDashboard() {
+            const reports = JSON.parse(localStorage.getItem('dutyReports') || '[]');
+            const today = new Date().toLocaleDateString('he-IL');
+            const todayReports = reports.filter(r => r.date === today);
+            
+            // עדכון סטטיסטיקות
+            document.getElementById('totalReports').textContent = todayReports.length;
+            document.getElementById('morningReports').textContent = todayReports.filter(r => r.dutyType === 'תורנות בוקר').length;
+            document.getElementById('bigBreakReports').textContent = todayReports.filter(r => r.dutyType === 'הפסקה גדולה').length;
+            document.getElementById('smallBreakReports').textContent = todayReports.filter(r => r.dutyType === 'הפסקה קטנה').length;
+            
+            // עדכון טבלת דיווחים
+            const tbody = document.getElementById('reportsTableBody');
+            tbody.innerHTML = reports.slice(0, 10).map((report, index) => `
+                <tr>
+                    <td>${report.timestamp}</td>
+                    <td>${report.teacherName}</td>
+                    <td>${report.dutyType}</td>
+                    <td>${report.dutyLocation || '-'}</td>
+                    <td>${report.notes || '-'}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn delete-btn" onclick="deleteReport(${index})">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // מחיקת דיווח
+        function deleteReport(index) {
+            if (confirm('האם אתה בטוח שברצונך למחוק דיווח זה?')) {
+                const reports = JSON.parse(localStorage.getItem('dutyReports') || '[]');
+                reports.splice(index, 1);
+                localStorage.setItem('dutyReports', JSON.stringify(reports));
+                loadAdminDashboard();
+            }
+        }
+
+        // ייצוא דוחות
+        function exportReports() {
+            const reports = JSON.parse(localStorage.getItem('dutyReports') || '[]');
+            let csv = 'תאריך ושעה,מורה,סוג תורנות,מיקום,הערות\n';
+            
+            reports.forEach(report => {
+                csv += `"${report.timestamp}","${report.teacherName}","${report.dutyType}","${report.dutyLocation || ''}","${report.notes || ''}"\n`;
+            });
+            
+            // יצירת קובץ והורדה
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `דוח_תורנויות_${new Date().toLocaleDateString('he-IL')}.csv`;
+            link.click();
+        }
+
+        // טופס דיווח
+        document.getElementById('dutyForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const teacherName = document.getElementById('teacherName').value;
+            const dutyType = document.getElementById('dutyType').value;
+            const dutyLocation = document.getElementById('dutyLocation').value;
+            const notes = document.getElementById('notes').value;
+            const timestamp = new Date().toLocaleString('he-IL');
+            
+            // שמירת הנתונים ב-localStorage
+            const reports = JSON.parse(localStorage.getItem('dutyReports') || '[]');
+            reports.unshift({
+                teacherName,
+                dutyType,
+                dutyLocation,
+                notes,
+                timestamp,
+                date: new Date().toLocaleDateString('he-IL')
+            });
+            localStorage.setItem('dutyReports', JSON.stringify(reports));
+            
+            // שליחה ל-Google Apps Script (החלף את ה-URL)
+            const GOOGLE_SCRIPT_URL =https://script.googleusercontent.com/macros/echo?user_content_key=AehSKLi_BHPKEY3U2PIXP09i95awdfdc3lUwi8FJnpB_ADWljb-RBbSJ-glRiUK3-jjN7Z2salnFj4myanvgqzEQIeFz5GR8AxIfr4T2cfGxQmSQnu8lUZiSalncIfKQdZpj7_35sflHCC096Khlub-SOWS_qrvp-n8sNGRDGsTAvvVXLbWit6TW2tavgWoofrGGkX0dHTJj78-xSDrxJ3BgcyoMZPNlXgTcqbsDWH4xddTyuuA3fg4dV7EY5O1VI8mep5FuwkQnqNoIlvyJXzYIxgprkeITSg&lib=Ma9AO8Px4bL8x1qHNOGWvOJy6mqVEV4US '; // <-- החלף כאן!
+            
+            if (GOOGLE_SCRIPT_URL !== 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE') {
+                fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        teacherName: teacherName,
+                        dutyType: dutyType,
+                        dutyLocation: dutyLocation,
+                        notes: notes
+                    })
+                })
+                .then(() => {
+                    console.log('דיווח נשלח בהצלחה לגוגל');
+                })
+                .catch(error => {
+                    console.error('שגיאה בשליחת דיווח:', error);
+                });
+            }
+            
+            // הצגת הודעת הצלחה
+            document.getElementById('successMessage').style.display = 'block';
+            
+            // איפוס הטופס
+            this.reset();
+            
+            // הסתרת הודעת ההצלחה אחרי 3 שניות
+            setTimeout(() => {
+                document.getElementById('successMessage').style.display = 'none';
+            }, 3000);
+        });
+
+        // טעינת לוח תורנויות
+        function loadSchedule() {
+            // לוח התורנויות כבר מוצג בטבלה הסטטית
+        }
+
+        // הצגת לוח קיץ
+        function showSummerSchedule() {
+            document.getElementById('summerSchedule').style.display = 'block';
+            document.getElementById('winterSchedule').style.display = 'none';
+        }
+
+        // הצגת לוח חורף
+        function showWinterSchedule() {
+            document.getElementById('summerSchedule').style.display = 'none';
+            document.getElementById('winterSchedule').style.display = 'block';
+        }
+
+        // סינון לוח תורנויות
+        function filterSchedule() {
+            const filterValue = document.getElementById('filterDay').value;
+            const rows = document.querySelectorAll('#scheduleTableBody tr');
+            
+            rows.forEach(row => {
+                if (filterValue === '' || row.cells[0].textContent === filterValue) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // פתיחת מודל
+        function showAddDutyModal() {
+            document.getElementById('addDutyModal').style.display = 'block';
+        }
+
+        function showEditScheduleModal() {
+            document.getElementById('editScheduleModal').style.display = 'block';
+            loadEditScheduleTable();
+        }
+
+        // סגירת מודל
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // הוספת תורנות
+        document.getElementById('addDutyForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const schedule = JSON.parse(localStorage.getItem('dutySchedule') || '[]');
+            schedule.push({
+                day: document.getElementById('addDay').value,
+                time: document.getElementById('addTime').value,
+                teacher: document.getElementById('addTeacher').value,
+                location: document.getElementById('addLocation').value
+            });
+            
+            localStorage.setItem('dutySchedule', JSON.stringify(schedule));
+            closeModal('addDutyModal');
+            this.reset();
+            loadSchedule();
+            alert('התורנות נוספה בהצלחה!');
+        });
+
+        // טעינת טבלת עריכה
+        function loadEditScheduleTable() {
+            const schedule = JSON.parse(localStorage.getItem('dutySchedule') || '[]');
+            const tbody = document.getElementById('editScheduleTableBody');
+            
+            tbody.innerHTML = schedule.map((duty, index) => `
+                <tr>
+                    <td>${duty.day}</td>
+                    <td>${duty.time}</td>
+                    <td>${duty.teacher}</td>
+                    <td>${duty.location}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn delete-btn" onclick="deleteDuty(${index})">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // מחיקת תורנות
+        function deleteDuty(index) {
+            if (confirm('האם אתה בטוח שברצונך למחוק תורנות זו?')) {
+                const schedule = JSON.parse(localStorage.getItem('dutySchedule') || '[]');
+                schedule.splice(index, 1);
+                localStorage.setItem('dutySchedule', JSON.stringify(schedule));
+                loadEditScheduleTable();
+                loadSchedule();
+            }
+        }
+
+        // סגירת מודל בלחיצה מחוץ לו
+        window.onclick = function(event) {
+            if (event.target.className === 'modal') {
+                event.target.style.display = 'none';
+            }
+        }
+
+        // בדיקת התורנויות שלי היום
+        function checkMyDuties() {
+            const teacherName = document.getElementById('checkTeacherName').value;
+            const resultDiv = document.getElementById('myDutiesResult');
+            
+            if (!teacherName) {
+                resultDiv.innerHTML = '';
+                return;
+            }
+            
+            // קבלת היום הנוכחי
+            const days = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+            const today = days[new Date().getDay()];
+            
+            // מערך לשמירת התורנויות שנמצאו
+            let myDuties = [];
+            
+            // נתוני תורנויות בוקר
+            const morningDuties = {
+                'ראשון': {
+                    'חטיבה צעירה גן + א\'': 'כהן כליפה ג\'ני חיה',
+                    'חטיבה צעירה ב\'': 'שרון שרית',
+                    'קומה א\' בניין מרכזי': 'סבג דניאלה',
+                    'קומה ב\' בניין מרכזי': 'שלי שרונה'
+                },
+                'שני': {
+                    'חטיבה צעירה גן + א\'': 'דיין יובל',
+                    'חטיבה צעירה ב\'': 'בן דוד יובל',
+                    'קומה א\' בניין מרכזי': 'טליאס ז\'אן לורן',
+                    'קומה ב\' בניין מרכזי': 'יאקרן אלכסנדרה'
+                },
+                'שלישי': {
+                    'חטיבה צעירה גן + א\'': 'מזרחי אתי',
+                    'חטיבה צעירה ב\'': 'סבג דניאלה',
+                    'קומה א\' בניין מרכזי': 'פנסו חיננית',
+                    'קומה ב\' בניין מרכזי': 'טליאס ז\'אן לורן'
+                },
+                'רביעי': {
+                    'חטיבה צעירה גן + א\'': 'מזרחי אתי',
+                    'חטיבה צעירה ב\'': 'מנשה אלישבע',
+                    'קומה א\' בניין מרכזי': 'שלי שרונה',
+                    'קומה ב\' בניין מרכזי': 'יאקרן אלכסנדרה'
+                },
+                'חמישי': {
+                    'חטיבה צעירה גן + א\'': 'יאקרן אלכסנדרה',
+                    'חטיבה צעירה ב\'': 'בן דוד יובל',
+                    'קומה א\' בניין מרכזי': 'מזרחי אתי',
+                    'קומה ב\' בניין מרכזי': 'טליאס ז\'אן לורן'
+                },
+                'שישי': {
+                    'חטיבה צעירה גן + א\'': 'שילה מיכל',
+                    'חטיבה צעירה ב\'': 'ברק גילי',
+                    'קומה א\' בניין מרכזי': 'שלי שרונה',
+                    'קומה ב\' בניין מרכזי': 'סבג דניאלה'
+                }
+            };
+            
+            // נתוני הפסקות (קיץ)
+            const breakDuties = {
+                'ראשון': {
+                    'הפסקה גדולה': {
+                        'חטיבה צעירה ב\' חצר': 'פנסו חיננית',
+                        'חצר מקורה מזרח + שביל מזרחי': 'אלגלי הדס',
+                        'חצר מקורה מערב + שביל מערבי': 'ברק גילי',
+                        'מגרש כדורסל': 'אליאס לוגסי שירה',
+                        'קומת כניסה בניין מרכזי': 'חוש רואן'
+                    },
+                    'הפסקה קטנה': {
+                        'חטיבה צעירה ב\' חצר': 'מנשה אלישבע',
+                        'חצר מקורה מערב + שביל מערבי': 'אלגלי הדס',
+                        'מגרש כדורסל': 'נגביקר ליעז',
+                        'קומת כניסה בניין מרכזי': 'הלוי קרן'
+                    }
+                },
+                'שני': {
+                    'הפסקה גדולה': {
+                        'חטיבה צעירה ב\' חצר': 'בן הלל ירונה',
+                        'חצר מקורה מזרח + שביל מזרחי': 'שרון שרית',
+                        'חצר מקורה מערב + שביל מערבי': 'אטון עדן',
+                        'מגרש כדורסל': 'כהן כליפה ג\'ני חיה',
+                        'קומת כניסה בניין מרכזי': 'חוש רואן'
+                    },
+                    'הפסקה קטנה': {
+                        'חטיבה צעירה ב\' חצר': 'קריטמלר מדלן',
+                        'חצר מקורה מערב + שביל מערבי': 'בן דוד יובל',
+                        'מגרש כדורסל': 'דיין יובל',
+                        'קומת כניסה בניין מרכזי': 'בונן חן'
+                    }
+                },
+                'שלישי': {
+                    'הפסקה גדולה': {
+                        'חטיבה צעירה ב\' חצר': 'דיין יובל',
+                        'חצר מקורה מזרח + שביל מזרחי': 'כהן כליפה ג\'ני חיה',
+                        'חצר מקורה מערב + שביל מערבי': 'אליאס לוגסי שירה',
+                        'מגרש כדורסל': 'מנשה אלישבע'
+                    },
+                    'הפסקה קטנה': {
+                        'חטיבה צעירה ב\' חצר': 'קריטמלר מדלן',
+                        'חצר מקורה מערב + שביל מערבי': 'פנסו חיננית',
+                        'מגרש כדורסל': 'סבג דניאלה'
+                    }
+                },
+                'רביעי': {
+                    'הפסקה גדולה': {
+                        'חטיבה צעירה ב\' חצר': 'חסין עינת',
+                        'חצר מקורה מזרח + שביל מזרחי': 'שילה מיכל',
+                        'חצר מקורה מערב + שביל מערבי': 'ברוכים שלי',
+                        'מגרש כדורסל': 'נגביקר ליעז'
+                    },
+                    'הפסקה קטנה': {
+                        'חטיבה צעירה ב\' חצר': 'ברק גילי',
+                        'חצר מקורה מערב + שביל מערבי': 'כהן כליפה ג\'ני חיה',
+                        'מגרש כדורסל': 'נגביקר ליעז'
+                    }
+                },
+                'חמישי': {
+                    'הפסקה גדולה': {
+                        'חטיבה צעירה ב\' חצר': 'קריטמלר מדלן',
+                        'חצר מקורה מזרח + שביל מזרחי': 'אטון עדן',
+                        'חצר מקורה מערב + שביל מערבי': 'חסין עינת',
+                        'מגרש כדורסל': 'פכטר מילי',
+                        'קומת כניסה בניין מרכזי': 'הלוי קרן'
+                    },
+                    'הפסקה קטנה': {
+                        'חטיבה צעירה ב\' חצר': 'שרון שרית',
+                        'חצר מקורה מערב + שביל מערבי': 'שילה מיכל',
+                        'מגרש כדורסל': 'אלגלי הדס',
+                        'קומת כניסה בניין מרכזי': 'בונן חן'
+                    }
+                },
+                'שישי': {
+                    'הפסקה גדולה': {
+                        'חטיבה צעירה ב\' חצר': 'בן הלל ירונה',
+                        'חצר מקורה מזרח + שביל מזרחי': 'כהן כליפה ג\'ני חיה',
+                        'חצר מקורה מערב + שביל מערבי': 'פכטר מילי',
+                        'מגרש כדורסל': 'ברוכים שלי',
+                        'קומת כניסה בניין מרכזי': 'בונן חן'
+                    }
+                }
+            };
+            
+            // בדיקת תורנות בוקר
+            if (morningDuties[today]) {
+                for (const [location, teacher] of Object.entries(morningDuties[today])) {
+                    if (teacher === teacherName) {
+                        myDuties.push({
+                            time: '07:40-08:00',
+                            type: 'תורנות בוקר',
+                            location: location
+                        });
+                    }
+                }
+            }
+            
+            // בדיקת הפסקות
+            if (breakDuties[today]) {
+                for (const [breakType, locations] of Object.entries(breakDuties[today])) {
+                    for (const [location, teacher] of Object.entries(locations)) {
+                        if (teacher === teacherName) {
+                            myDuties.push({
+                                time: breakType === 'הפסקה גדולה' ? '09:50-10:15' : '11:50-12:05',
+                                type: breakType,
+                                location: location
+                            });
+                        }
+                    }
+                }
+            }
+            
+            // הצגת התוצאות
+            if (myDuties.length > 0) {
+                let html = '<div style="background: #d4edda; padding: 20px; border-radius: 10px; margin-bottom: 20px;">';
+                html += `<h3 style="color: #155724; margin-bottom: 15px;">✅ יש לך ${myDuties.length} תורנויות היום (${today})</h3>`;
+                html += '</div>';
+                
+                myDuties.forEach(duty => {
+                    html += `
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 15px; border-right: 5px solid #667eea;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                                <div>
+                                    <h4 style="margin: 0; color: #333;">⏰ ${duty.time}</h4>
+                                    <p style="margin: 5px 0; color: #666; font-size: 18px;"><strong>${duty.type}</strong></p>
+                                </div>
+                                <div style="text-align: left;">
+                                    <p style="margin: 0; color: #667eea; font-size: 20px; font-weight: bold;">📍 ${duty.location}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                resultDiv.innerHTML = html;
+            } else {
+                resultDiv.innerHTML = `
+                    <div style="background: #cce5ff; padding: 20px; border-radius: 10px; text-align: center;">
+                        <h3 style="color: #004085; margin: 0;">😊 אין לך תורנויות היום (${today})</h3>
+                        <p style="color: #004085; margin-top: 10px;">יום נעים!</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
+        
