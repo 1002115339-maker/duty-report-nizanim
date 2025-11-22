@@ -1310,6 +1310,11 @@
             link.click();
         }
 
+        // פונקציה לטיפול בתווים מיוחדים
+        function escapeSpecialChars(str) {
+            return str.replace(/'/g, "\\'").replace(/"/g, '\\"');
+        }
+        
         // טופס דיווח
         document.getElementById('dutyForm').addEventListener('submit', function(e) {
             e.preventDefault();
@@ -1335,27 +1340,32 @@
             // שליחה ל-Google Apps Script (החלף את ה-URL)
             const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyJT3UhsbtTY14yoZy4m_bUeiLAm3iTyPY8Y9DHmBRee-OWAt8dC7uBXHDdXndnVBMI/exec'; // URL שלך מ-Google Apps Script
             
-            if (GOOGLE_SCRIPT_URL !== 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE') {
-                fetch(GOOGLE_SCRIPT_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        teacherName: teacherName,
-                        dutyType: dutyType,
-                        dutyLocation: dutyLocation,
-                        notes: notes
-                    })
+            // שליחת הנתונים לגוגל
+            console.log('מנסה לשלוח דיווח לגוגל...');
+            console.log('שם המורה:', teacherName);
+            console.log('סוג תורנות:', dutyType);
+            console.log('מיקום:', dutyLocation);
+            
+            fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    teacherName: escapeSpecialChars(teacherName),
+                    dutyType: escapeSpecialChars(dutyType),
+                    dutyLocation: escapeSpecialChars(dutyLocation),
+                    notes: escapeSpecialChars(notes || '')
                 })
-                .then(() => {
-                    console.log('דיווח נשלח בהצלחה לגוגל');
-                })
-                .catch(error => {
-                    console.error('שגיאה בשליחת דיווח:', error);
-                });
-            }
+            })
+            .then(() => {
+                console.log('דיווח נשלח בהצלחה לגוגל');
+            })
+            .catch(error => {
+                console.error('שגיאה בשליחת דיווח:', error);
+                alert('שגיאה בשליחת הדיווח לגוגל. הדיווח נשמר במערכת המקומית.');
+            });
             
             // הצגת הודעת הצלחה
             document.getElementById('successMessage').style.display = 'block';
